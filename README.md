@@ -126,7 +126,7 @@
 
 ## 6. 블로그·기존 앱과 연결
 
-- 티스토리 블로그(https://daily-issue-note-kr.tistory.com) 상단 메뉴에 `자금 계산기`로 연결되어 있습니다(새 탭).
+- 티스토리 블로그(https://daily-issue-note-kr.tistory.com) 상단 메뉴에 `아파트 실거래 비교` 바로 옆 `자금 계산기`로 연결되어 있습니다(같은 탭).
 - 앱 푸터(`index.html`의 `foot-links`)는 블로그 https://daily-issue-note-kr.tistory.com 와 기존 아파트 비교 앱 입구 https://daily-issue-note-kr.tistory.com/pages/apt-compare 로 연결됩니다.
 - 기존 아파트 비교 앱(`apt-explorer-blog`)과 블로그 스킨·글은 이 프로젝트에서 수정하지 않았습니다.
 
