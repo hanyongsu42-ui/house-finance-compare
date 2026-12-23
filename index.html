@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>주택자금·대출·세금 비교기 | 매수 vs 전세 시나리오 3개 나란히</title>
+<meta name="description" content="집 매수·갈아타기·전세 유지를 최대 3개까지 나란히 비교하는 무료 계산기. 대출 한도(LTV·DTI·스트레스 DSR), 취득세·보유세·중개보수, 매수와 전세의 손익분기점을 2026-12-23 기준으로 추정합니다.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1f2530">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="주택자금·대출·세금 비교기">
+<meta property="og:description" content="매수·갈아타기·전세 유지 시나리오 3개를 한 화면에서 비교합니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f2530'/%3E%3Cpath d='M6 16 16 7l10 9' fill='none' stroke='%23ffb84d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 25v-6M16 25V15M22 25v-8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+/* 첫 화면 깜빡임을 막기 위해 저장된 테마를 먼저 적용합니다. */
+try { var t = localStorage.getItem('hfc.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#inputs">본문으로 건너뛰기</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div>
+      <h1>주택자금·대출·세금 비교기</h1>
+      <p class="top-sub">매수·갈아타기·전세 유지, 최대 3개를 나란히 <span class="basis">2026-12-23 기준 추정치</span></p>
+    </div>
+    <button type="button" id="btnTheme" class="btn-dark" aria-label="화면 테마 바꾸기, 현재 자동">테마: 자동</button>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="wrap bar-in">
+    <nav class="nav" aria-label="화면 이동">
+      <a href="#inputs">입력</a>
+      <a href="#compare">비교표</a>
+      <a href="#simulate">손익</a>
+      <a href="#basis">근거</a>
+    </nav>
+    <div class="actions" role="group" aria-label="저장과 내보내기">
+      <button type="button" id="btnShare" class="btn primary">링크 복사</button>
+      <button type="button" id="btnSaves" class="btn">저장·불러오기</button>
+      <button type="button" id="btnCsv" class="btn">CSV</button>
+      <button type="button" id="btnPrint" class="btn">인쇄</button>
+      <button type="button" id="btnReset" class="btn">예시로 초기화</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <noscript><p class="notice">이 계산기는 자바스크립트가 켜져 있어야 동작합니다.</p></noscript>
+
+  <p class="print-only" id="printMeta"></p>
+
+  <section id="inputs" aria-labelledby="h-inputs">
+    <div class="sec-head">
+      <h2 id="h-inputs">시나리오</h2>
+      <p>처음 보이는 값은 예시입니다. 카드를 열어 내 조건으로 바꾸면 바로 다시 계산합니다.</p>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section id="compare" aria-labelledby="h-compare">
+    <div class="sec-head">
+      <h2 id="h-compare">핵심 비교</h2>
+      <p>▼는 항목마다 가장 작은 값, ▲는 가장 큰 값입니다. 작다고 항상 유리한 것은 아닙니다.</p>
+    </div>
+    <div class="panel" id="tblMain"></div>
+  </section>
+
+  <section id="loan" aria-labelledby="h-loan">
+    <div class="sec-head">
+      <h2 id="h-loan">대출 한도와 병목</h2>
+      <p>규제별 한도 가운데 가장 작은 값이 최종 한도입니다.</p>
+    </div>
+    <div class="cols" id="limits"></div>
+  </section>
+
+  <section id="tax" aria-labelledby="h-tax">
+    <div class="sec-head">
+      <h2 id="h-tax">세금·부대비용 항목별</h2>
+      <p>취득할 때 한 번 내는 돈과 매년 내는 보유세를 나눠 봅니다.</p>
+    </div>
+    <div class="panel" id="tblTax"></div>
+  </section>
+
+  <section id="simulate" aria-labelledby="h-sim">
+    <div class="sec-head">
+      <h2 id="h-sim">매수와 전세, 몇 년 살면 뒤집힐까</h2>
+      <p>아래 가정은 예측이 아니라 비교를 위한 값입니다. 직접 움직여 보세요.</p>
+    </div>
+    <div class="panel controls" id="controls"></div>
+    <div class="panel">
+      <h3>보유기간별 누적 손익</h3>
+      <p class="hint">그해 말에 집을 팔거나 보증금을 돌려받았을 때, 처음 가진 돈보다 얼마나 늘거나 줄었는지입니다.</p>
+      <div id="legend" class="legend"></div>
+      <div id="chart" class="chart" tabindex="0" role="group" aria-label="보유기간별 누적 손익 선 그래프. 좌우 화살표 키로 연도별 값을 볼 수 있습니다."></div>
+      <details class="mini">
+        <summary>그래프 값을 표로 보기</summary>
+        <div id="tblChart"></div>
+      </details>
+    </div>
+    <div class="panel">
+      <h3>손익분기점(BEP)</h3>
+      <p class="hint">매수 손익이 전세 손익을 처음 넘어서는 보유 연수입니다. 10년까지 계산합니다.</p>
+      <div id="tblBep"></div>
+    </div>
+    <div class="panel" id="flowPanel">
+      <h3>연도별 현금흐름</h3>
+      <div class="tabs" id="flowTabs" role="group" aria-label="현금흐름을 볼 시나리오"></div>
+      <div id="tblFlow"></div>
+    </div>
+  </section>
+
+  <section id="basis" aria-labelledby="h-basis">
+    <div class="sec-head">
+      <h2 id="h-basis">기준·산식·주의사항</h2>
+      <p>모든 수치는 2026-12-23 기준 가정이고, 정책이 바뀌면 달라집니다.</p>
+    </div>
+
+    <div class="notice">
+      <p><strong>모든 결과는 추정치입니다.</strong> 실제 대출 가능액은 금융기관 심사로 정해지고, 세금은 세무사나 관할 구청·세무서에서 확인해야 합니다. 이 계산기는 투자·세무·법률 자문이 아니며, 결과를 근거로 한 결정의 책임은 이용자에게 있습니다. 입력한 값은 서버로 보내지 않고 이 브라우저에만 저장합니다.</p>
+    </div>
+
+    <details class="acc">
+      <summary>곧 바뀌거나 아직 확정되지 않은 것</summary>
+      <div class="acc-in">
+        <ul>
+          <li><strong>종합부동산세·양도소득세 개정</strong>: 2026-12-02 국회 본회의를 통과했습니다. 종부세는 2027년분부터, 장기거주 소득공제는 2028년 양도분부터 바뀝니다. 손익 계산은 기본으로 이 개정을 연도별로 반영하고, ‘2026년 규정 고정’으로 바꿀 수 있습니다. 세부 비율을 정하는 시행령은 달라질 수 있습니다.</li>
+          <li><strong>지방세 개편안</strong>: 2026-12-21 국회 행정안전위원회를 통과했지만 본회의 전이라 반영하지 않았습니다. 생애최초 감면 확대(40세 미만 300만 원, 오피스텔 포함)와 1주택 재산세 특례세율 연장(2029년까지)이 들어 있습니다. 특례세율은 원래 2026년까지지만, 손익 계산에서는 계속된다고 가정했습니다.</li>
+          <li><strong>스트레스 금리</strong>: 지방은 2단계(0.75%p)가 2027-06-30까지 연장됐습니다. 2027년 상반기 최종 금리는 은행연합회가 12월 말에 고시합니다.</li>
+          <li><strong>1주택자 전세대출</strong>: 2027년부터 보증비율이 낮아지고, 실거주한 적 없는 수도권·규제지역 아파트를 세준 1주택자는 신규·연장이 원칙적으로 막힙니다.</li>
+          <li><strong>연 소득 산정</strong>: 2027년 1월부터 소득이 20% 넘게 늘었으면 2년 평균, 30% 넘게 늘었으면 3년 평균을 씁니다. 성과급이 큰 해라면 평균 소득을 넣으세요.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary>대출 한도: LTV·주택가격별 한도·DTI·스트레스 DSR</summary>
+      <div class="acc-in">
+        <div class="scroll"><table class="ref">
+          <caption>매수용 주택담보대출 기준</caption>
+          <thead><tr><th scope="col">구분</th><th scope="col">규제지역</th><th scope="col">수도권 비규제</th><th scope="col">지방 비규제</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">LTV 무주택·처분조건부</th><td>40%</td><td>70%</td><td>70%</td></tr>
+            <tr><th scope="row">LTV 생애최초</th><td>70%</td><td>70%</td><td>80%(6억까지)</td></tr>
+            <tr><th scope="row">LTV 서민·실수요자</th><td>60%</td><td>70%</td><td>70%</td></tr>
+            <tr><th scope="row">LTV 유주택(미처분)</th><td>0%</td><td>0%</td><td>60%</td></tr>
+            <tr><th scope="row">가격별 한도</th><td colspan="2">15억 이하 6억, 25억 이하 4억, 25억 초과 2억</td><td>없음</td></tr>
+            <tr><th scope="row">DTI</th><td>40%(생애최초·실수요 60%)</td><td>60%</td><td>미적용</td></tr>
+            <tr><th scope="row">DSR</th><td colspan="3">은행 40%, 2금융권 50%</td></tr>
+            <tr><th scope="row">스트레스 금리</th><td colspan="2">변동 3.0 / 혼합 2.4 / 주기 1.2 / 고정 0%p</td><td>변동 0.75 / 혼합 0.45 / 주기 0.23 / 고정 0%p</td></tr>
+            <tr><th scope="row">만기</th><td colspan="2">최대 30년</td><td>입력값</td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li>규제지역(조정대상지역·투기과열지구)은 서울 25개 구 전역과 경기 15곳입니다: 과천, 광명, 의왕, 하남, 구리, 성남 분당·수정·중원, 수원 영통·장안·팔달, 안양 동안, 용인 수지·기흥, 화성 동탄. 동탄·기흥·구리는 2026-07-01에 추가됐습니다.</li>
+          <li>DSR 한도 = (연 소득 × DSR 비율 − 기존 부채 연 원리금) ÷ 심사금리로 계산한 1원당 연 원리금. 심사금리 = 약정금리 + 스트레스 금리입니다. 스트레스 금리는 심사에만 쓰이고 실제 이자는 늘지 않습니다.</li>
+          <li>처분조건부 1주택은 수도권·규제지역에서 새 주담대를 받고 6개월 안에 기존 집을 처분하는 경우입니다. 취득세의 일시적 2주택 기한(3년 또는 2년)과 다릅니다.</li>
+          <li>스트레스 금리는 3단계 기준입니다(수도권·규제지역 하한 3.0%p, 지방은 2단계 유지). 혼합형은 5~9년 고정, 주기형은 5년 주기, 30년 만기를 가정했습니다.</li>
+          <li>DTI = 신규 원리금 + 기존 부채 이자. 이자를 비워 두면 원리금 전체를 이자로 보아 보수적으로 계산합니다. 규제지역 생애최초의 DTI는 40%로 안내하는 자료도 있습니다. 은행 대출은 DSR 40%가 먼저 걸리므로 결과가 거의 같습니다.</li>
+          <li>원금균등은 첫해 상환액, 체증식은 전체 기간 평균 상환액으로 심사한다고 보았습니다.</li>
+          <li>반영하지 않은 것: 소액임차보증금 공제(방공제), 은행별 총량 관리, 디딤돌·보금자리론 같은 정책대출, 총대출 1억 원 이하의 DSR 예외, 6개월 내 전입 의무.</li>
+          <li>전세대출은 보증금의 80%와 보증기관 한도(무주택 수도권 4억·지방 3.2억, 1주택 2억) 가운데 작은 값으로 가정했습니다. 상품에 따라 2억대에서 5억 원까지 차이가 있습니다.</li>
+        </ul>
+        <p class="law">근거: 금융위원회 「주택담보대출에 대한 리스크관리 기준」·「스트레스 DSR 3단계」 행정지도, 은행업감독규정 별표 6, 은행업감독업무시행세칙 별표 18</p>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary>취득세·지방교육세·농어촌특별세</summary>
+      <div class="acc-in">
+        <div class="scroll"><table class="ref">
+          <caption>주택 유상취득 세율</caption>
+          <thead><tr><th scope="col">취득 후 주택 수</th><th scope="col">조정대상지역</th><th scope="col">그 밖</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1주택</th><td>1~3%</td><td>1~3%</td></tr>
+            <tr><th scope="row">2주택</th><td>8%(일시적 2주택 1~3%)</td><td>1~3%</td></tr>
+            <tr><th scope="row">3주택</th><td>12%</td><td>8%</td></tr>
+            <tr><th scope="row">4주택 이상</th><td>12%</td><td>12%</td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li>6억 원 이하 1%, 9억 원 초과 3%. 그 사이는 (취득가 × 2 ÷ 3억 − 3)%이고 소수점 둘째 자리로 반올림합니다. 8억 원은 2.33%입니다.</li>
+          <li>지방교육세는 일반세율이면 취득세율의 10분의 1(0.1~0.3%), 중과면 0.4%입니다.</li>
+          <li>농어촌특별세는 전용 85㎡ 초과일 때만 0.2%(8% 중과 0.6%, 12% 중과 1.0%)입니다.</li>
+          <li>생애최초: 본인과 배우자가 집을 가진 적이 없고 취득가 12억 원 이하면 취득세 본세에서 200만 원까지 뺍니다. 전용 60㎡ 이하 소형 비아파트와 인구감소지역 주택은 300만 원입니다. 2028-12-31까지이며, 3년 안에 팔거나 세를 주면 추징될 수 있습니다. 지방교육세는 줄지 않는 것으로 계산합니다.</li>
+          <li>일시적 2주택: 새 집 취득일부터 3년 안에 기존 집을 처분하면 일반세율입니다. 2026-10-01부터는 두 집이 모두 조정대상지역이면 2년입니다(2026-08-26 이전 계약은 3년). 기한을 넘기면 중과세율과의 차액을 내야 합니다.</li>
+          <li>공시가격 1억 원(지방 2억 원) 이하 주택은 중과하지 않습니다. 정비구역 안 주택은 예외입니다.</li>
+          <li>반영하지 않은 것: 출산·양육 감면(최대 500만 원), 지방 미분양 감면, 분양권·입주권·오피스텔의 주택 수 포함.</li>
+        </ul>
+        <p class="law">근거: 지방세법 제11조·제13조의2·제151조, 같은 법 시행령 제28조의2·제28조의5, 지방세특례제한법 제36조의3, 농어촌특별세법 제4조·제5조</p>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary>보유세: 재산세와 종합부동산세</summary>
+      <div class="acc-in">
+        <ul>
+          <li>공시가격을 비워 두면 매매가의 69%로 봅니다. 2026년과 2027년 공동주택 시세반영률이 69.0%입니다. 가격대별로는 9억 미만 68.1%, 9~15억 69.2%, 15억 이상 75.3%라 비싼 집은 비율을 올려 보세요.</li>
+          <li>재산세: 공시가격 × 공정시장가액비율(1주택 3억 이하 43%, 6억 이하 44%, 초과 45%, 그 밖 60%)에 0.1~0.4%를 매깁니다. 공시 9억 원 이하 1주택은 구간마다 0.05%p 낮은 특례세율입니다. 도시지역분 0.14%와 지방교육세 20%를 더합니다.</li>
+        </ul>
+        <div class="scroll"><table class="ref">
+          <caption>종합부동산세(주택분, 단독명의)</caption>
+          <thead><tr><th scope="col">항목</th><th scope="col">2026</th><th scope="col">2027</th><th scope="col">2028~</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1주택 공제</th><td>12억</td><td colspan="2">공시 14억까지 0원, 넘으면 거주 14억·비거주 12억</td></tr>
+            <tr><th scope="row">다주택 공제</th><td>9억</td><td colspan="2">4억 + 5억 × 거주주택 비중</td></tr>
+            <tr><th scope="row">공정시장가액비율</th><td>60%</td><td>70%</td><td>70%(3주택 이상·조정지역 다주택 80%)</td></tr>
+            <tr><th scope="row">세율(2주택 이하)</th><td>0.5~2.7%</td><td>0.5~3.5%</td><td rowspan="2">0.5~5.0%</td></tr>
+            <tr><th scope="row">세율(3주택 이상)</th><td>0.5~5.0%</td><td>0.5~5.0%</td></tr>
+            <tr><th scope="row">기간 세액공제</th><td>보유 5·10·15년 20·40·50%</td><td>보유분 절반과 거주분 중 큰 값</td><td>거주 5·10·15년 20·40·50%</td></tr>
+            <tr><th scope="row">고령 세액공제</th><td colspan="3">60·65·70세 20·30·40%, 합계 80%까지</td></tr>
+            <tr><th scope="row">공제 금액 한도</th><td>없음</td><td>800만 원</td><td>600만 원</td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li>같은 과세표준에 낸 재산세를 빼고, 종부세의 20%를 농어촌특별세로 더합니다.</li>
+          <li>다른 주택이 있으면 ‘이 집을 사서 늘어나는 종부세’만 셉니다.</li>
+          <li>반영하지 않은 것: 전년 대비 세부담 상한(150%), 재산세 과세표준 상한(5%), 지역자원시설세, 부부 공동명의, 지방 저가주택 특례. 그래서 실제 고지액은 이보다 적을 수 있습니다.</li>
+        </ul>
+        <p class="law">근거: 지방세법 제110조~제112조·제151조, 같은 법 시행령 제109조, 종합부동산세법 제8조·제9조(2026-12-02 본회의 통과 개정안 포함)</p>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary>팔 때 세금: 양도소득세</summary>
+      <div class="acc-in">
+        <ul>
+          <li>1주택은 2년 이상 보유하면 양도가 12억 원까지 비과세입니다. 규제지역에서 산 집은 2년 거주도 필요합니다. 12억 원을 넘으면 넘는 비율만큼만 과세합니다.</li>
+          <li>1주택 장기공제(3년 이상 보유, 2년 이상 거주): 2027년까지 보유 연 4% + 거주 연 4%, 2028년 보유 2% + 거주 6%(한도 20억), 2029년부터 거주 8%(한도 10억)입니다. 각각 10년까지 셉니다.</li>
+          <li>기본공제는 250만 원이고, 10년 이상 거주한 30억 원 이하 1주택은 2027년부터 2,500만 원입니다.</li>
+          <li>조정대상지역 다주택은 세율이 더해집니다. 2주택과 3주택 이상 순서로 2027년 5·10%p, 2028년 10·15%p, 2029년부터 20·30%p입니다. ‘2026년 규정 고정’을 고르면 개정 전 값인 20·30%p로 계산합니다.</li>
+          <li>1년 이상 2년 미만 보유는 60%입니다. 지방소득세 10%를 더했습니다.</li>
+          <li>2028년 이후 비거주·다주택의 장기공제율은 확인하지 못해 0%로 두었습니다. 실제 세금은 이보다 적을 수 있습니다.</li>
+        </ul>
+        <p class="law">근거: 소득세법 제55조·제89조·제95조·제103조·제104조(2026-12-02 본회의 통과 개정안 포함)</p>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary>중개보수·등기 부대비용</summary>
+      <div class="acc-in">
+        <div class="scroll"><table class="ref">
+          <caption>중개보수 상한요율(부가세 별도)</caption>
+          <thead><tr><th scope="col">매매가</th><th scope="col">요율</th><th scope="col">전세·환산 보증금</th><th scope="col">요율</th></tr></thead>
+          <tbody>
+            <tr><td>5천만 미만</td><td>0.6%(25만)</td><td>5천만 미만</td><td>0.5%(20만)</td></tr>
+            <tr><td>2억 미만</td><td>0.5%(80만)</td><td>1억 미만</td><td>0.4%(30만)</td></tr>
+            <tr><td>9억 미만</td><td>0.4%</td><td>6억 미만</td><td>0.3%</td></tr>
+            <tr><td>12억 미만</td><td>0.5%</td><td>12억 미만</td><td>0.4%</td></tr>
+            <tr><td>15억 미만</td><td>0.6%</td><td>15억 미만</td><td>0.5%</td></tr>
+            <tr><td>15억 이상</td><td>0.7%</td><td>15억 이상</td><td>0.6%</td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li>괄호 안은 한도액입니다. 상한요율이라 협의로 낮출 수 있고, 카드의 ‘중개보수 협의율’로 조정합니다. 부가세 10%를 더했습니다.</li>
+          <li>인지세: 매매가 1억 이하 비과세, 10억 이하 15만 원, 초과 35만 원. 대출약정 인지세는 은행과 절반씩 냅니다(1억 초과 10억 이하 본인 7만 5,000원).</li>
+          <li>등기신청수수료 1만 5,000원(전자표준양식). 서면 방문은 1만 8,000원, 전자신청은 1만 원입니다.</li>
+          <li>국민주택채권은 공시가격의 1.3~3.1%(특별시·광역시 기준)를 사서 바로 파는 것으로 보고, 할인율 14.7%(2026-11-02 고시 수준)를 손실로 잡았습니다. 할인율은 매일 바뀝니다.</li>
+          <li>법무사 보수는 협회 보수표 방식의 추정값(부가세 포함)이라 실제 견적과 다를 수 있습니다. 견적을 받았다면 직접 넣으세요. 셀프등기는 0을 넣습니다.</li>
+        </ul>
+        <p class="law">근거: 공인중개사법 시행규칙 별표 1, 인지세법 제3조, 주택도시기금법 시행령 별표, 등기사항증명서 등 수수료규칙</p>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary>손익·손익분기점 계산 방법</summary>
+      <div class="acc-in">
+        <ul>
+          <li>누적 손익 = 그해 말 순자산 − 처음 가진 자금(보유 현금 + 기존 주택 처분 순액).</li>
+          <li>매수 순자산 = 매도가 − 대출 잔액 − 매도 중개보수 − 양도세 + 여유자금 계좌.</li>
+          <li>전세 순자산 = 돌려받는 보증금 − 전세대출 + 여유자금 계좌.</li>
+          <li>여유자금 계좌: 계약하고 남은 돈이 매년 운용수익률로 불어나고, 원리금·이자·세금·월세·유지비가 빠집니다. 계좌가 마이너스면 같은 비율의 기회비용이 듭니다. 자금이 부족한 시나리오도 그 부족분을 이 계좌에서 빌린 것으로 계산하므로, 실제로 구할 수 있는 돈인지 따로 확인하세요.</li>
+          <li>‘같은 집 전세’는 그 집에 매매가 × 전세가율의 보증금으로 사는 경우입니다. 처음 가진 자금은 똑같습니다.</li>
+          <li>전세는 2년마다 전세가 상승률만큼 보증금과 월세를 올려 갱신합니다. 전세대출은 만기일시상환입니다.</li>
+          <li>금리 변동은 변동형과 전세대출에는 바로, 혼합형·주기형에는 6년째부터, 고정형에는 적용하지 않습니다.</li>
+          <li>2026년 말에 취득해 t년 뒤 연말에 파는 것으로 봅니다. 공시가격은 전년 말 시세를 따라갑니다.</li>
+          <li>반영하지 않은 것: 주담대 이자 소득공제, 월세 세액공제, 전세 보증료, 이사비(‘기타 초기비용’에 넣으세요), 건강보험료 변화.</li>
+          <li>반올림: 세금은 세목별 10원 미만 버림, 대출 한도는 1만 원 미만 버림, 월 상환액은 원 단위 반올림입니다. 화면의 큰 금액은 만 원 단위로 반올림해 보여 줍니다.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary>확인한 자료</summary>
+      <div class="acc-in">
+        <ul class="src">
+          <li><a href="https://www.mt.co.kr/finance/2026/06/30/2026063015534556565" target="_blank" rel="noopener">머니투데이: 스트레스 금리 수도권 3.0%·지방 0.75% (2026-06-30)</a></li>
+          <li><a href="https://www.imaeil.com/page/view/2026121013202738372" target="_blank" rel="noopener">매일신문: 지방 스트레스 DSR 2단계 2027년 상반기까지 (2026-12-10)</a></li>
+          <li><a href="https://www.shinailbo.co.kr/news/articleView.html?idxno=5051001" target="_blank" rel="noopener">신아일보: 8·13 금융 종합대책, LTV·DSR·가격별 한도 유지</a></li>
+          <li><a href="https://biz.heraldcorp.com/article/10792229" target="_blank" rel="noopener">헤럴드경제: 동탄·기흥·구리 규제지역 지정 (2026-06-30)</a></li>
+          <li><a href="https://magazine.lboas.com/dti-%EA%B3%84%EC%82%B0%EA%B8%B0/" target="_blank" rel="noopener">보아스매거진: 지역별 DTI 상한 (2026-10)</a></li>
+          <li><a href="https://aiflowist.com/home-acquisition-tax-calculator/" target="_blank" rel="noopener">생활 돈 계산: 취득세율·일시적 2주택 기한 (2026-10-13)</a></li>
+          <li><a href="https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&amp;lsJoLnkSeq=1032787613" target="_blank" rel="noopener">국가법령정보센터: 지방세특례제한법 제36조의3 생애최초 감면</a></li>
+          <li><a href="https://www.fnnews.com/news/202612211331426391" target="_blank" rel="noopener">파이낸셜뉴스: 지방세 개편안 행안위 통과 (2026-12-21)</a></li>
+          <li><a href="https://hometax-go.kr/housing-property-tax-calc/" target="_blank" rel="noopener">택스고: 2026년 재산세 공정시장가액비율과 계산 예시</a></li>
+          <li><a href="https://gosiweek.com/article/1065576445450540" target="_blank" rel="noopener">피앤피뉴스: 2026-12-02 통과 부동산 세제개편 해설</a></li>
+          <li><a href="https://news.jkn.co.kr/post/1165620" target="_blank" rel="noopener">재경일보: 종부세율 2027·2028년 구간표 (2026-12)</a></li>
+          <li><a href="https://dosijeongbi.com/10943" target="_blank" rel="noopener">도시정비뉴스: 종부세·장기공제 개정 통과 (2026-12-02)</a></li>
+          <li><a href="https://www.segye.com/newsView/20261120513914" target="_blank" rel="noopener">세계일보: 2027년 공시가격 시세반영률 69% (2026-11-20)</a></li>
+          <li><a href="https://my-blog.org/real-estate/post/apartment-purchase-total-cost-2026" target="_blank" rel="noopener">중개보수 요율·등기신청수수료 정리 (2026)</a></li>
+          <li><a href="https://econo-life.com/hf-hug-sgi-jeonse-loan-2026/" target="_blank" rel="noopener">전세대출 보증기관별 한도 비교 (2026-09)</a></li>
+          <li><a href="https://news.bizwatch.co.kr/article/finance/2026/12/18/0043" target="_blank" rel="noopener">비즈워치: 5대 은행 주담대 금리 4.19~6.75% (2026-12-18)</a></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="foot-links">
+      <a href="https://daily-issue-note-kr.tistory.com" target="_blank" rel="noopener">데일리 이슈 노트 블로그</a>
+      <a href="https://daily-issue-note-kr.tistory.com/pages/apt-compare" target="_blank" rel="noopener">아파트 3개 단지 비교</a>
+    </p>
+    <p>2026-12-23 기준 추정치 · 로그인·개인정보 수집·서버 저장 없음</p>
+  </div>
+</footer>
+
+<dialog id="dlgSaves" aria-labelledby="dlgTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="dlgTitle">저장·불러오기</h2>
+      <button type="button" class="btn" id="btnDlgClose">닫기</button>
+    </div>
+    <form id="saveForm" class="save-form">
+      <label for="saveName">저장 이름</label>
+      <div class="row">
+        <input id="saveName" type="text" maxlength="30" autocomplete="off" placeholder="예: 송도 vs 서울 1차">
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+      <p class="hint">시나리오 3개와 손익 가정을 이 브라우저에만 저장합니다. 같은 이름은 덮어씁니다.</p>
+    </form>
+    <ul id="saveList" class="save-list"></ul>
+  </div>
+</dialog>
+
+<dialog id="dlgLink" aria-labelledby="dlgLinkTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="dlgLinkTitle">공유 링크</h2>
+      <button type="button" class="btn" id="btnLinkClose">닫기</button>
+    </div>
+    <label for="linkText">자동 복사가 막혀 있습니다. 아래 주소를 직접 복사하세요.</label>
+    <textarea id="linkText" rows="5" readonly></textarea>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
